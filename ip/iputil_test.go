@@ -136,6 +136,18 @@ func TestIsInternalIPv4(t *testing.T) {
 	require.True(t, IsInternal("fc00:7e5b:cfa9::"), "internal ipv4 address recognized as valid")
 }
 
+func TestIsInternalIPv6Unspecified(t *testing.T) {
+	// :: dials the local host, as 0.0.0.0 does
+	require.True(t, IsInternal("::"), "unspecified ipv6 address recognized as not internal")
+	// an IPv4-compatible address such as ::127.0.0.1 is deprecated and never public
+	require.True(t, IsInternal("::7f00:1"), "ipv4-compatible ipv6 address recognized as not internal")
+	require.True(t, IsInIpv6List("::"), "unspecified ipv6 address missing from the ipv6 list")
+	// public addresses, including mapped ones, stay public
+	require.False(t, IsInternal("8.8.8.8"), "public ipv4 address recognized as internal")
+	require.False(t, IsInternal("::ffff:8.8.8.8"), "mapped public ipv4 address recognized as internal")
+	require.False(t, IsInternal("2606:4700:4700::1111"), "public ipv6 address recognized as internal")
+}
+
 func TestIsPort(t *testing.T) {
 	require.False(t, IsPort("0"), "invalid port 0")
 	require.False(t, IsPort("-1"), "negative port")
