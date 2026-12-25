@@ -303,16 +303,21 @@ func IsCTRLC(s string) bool {
 	return len(s) == 1 && s[0] == '\x03'
 }
 
-// Truncate a string to max length in bytes. A valid UTF-8 string is cut at
-// the last whole character that fits, so the result stays valid UTF-8 and
-// may be up to 3 bytes shorter than maxSize. Other data is cut at maxSize.
+// Truncate a string to max length in bytes. A valid UTF-8 character that
+// would be split at maxSize is dropped whole, so the result may be up to 3
+// bytes shorter than maxSize. Invalid bytes at the cut are cut at maxSize.
 func Truncate(data string, maxSize int) string {
 	if maxSize < 0 || len(data) <= maxSize {
 		return data
 	}
-	if utf8.ValidString(data) {
-		for maxSize > 0 && !utf8.RuneStart(data[maxSize]) {
-			maxSize--
+	start := maxSize
+	for start > 0 && maxSize-start < utf8.UTFMax-1 && !utf8.RuneStart(data[start]) {
+		start--
+	}
+	if start < maxSize {
+		r, size := utf8.DecodeRuneInString(data[start:])
+		if (r != utf8.RuneError || size > 1) && start+size > maxSize {
+			maxSize = start
 		}
 	}
 	return data[:maxSize]

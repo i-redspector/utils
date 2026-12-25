@@ -392,6 +392,12 @@ func TestTruncate(t *testing.T) {
 		{test: "日本語", maxSize: 2, result: ""},
 		// data that is not valid UTF-8 is cut at the byte limit
 		{test: "\xff\xfe\xfd\xfc", maxSize: 2, result: "\xff\xfe"},
+		{test: "\x97\x97\x97\x97\x97", maxSize: 2, result: "\x97\x97"},
+		// text followed by binary data is still not cut mid-character
+		{test: "name=日本語&x=1\r\n\x89PNG\xff\xfe", maxSize: 7, result: "name="},
+		{test: "日本語\xff", maxSize: 5, result: "日"},
+		// an encoded U+FFFD is a whole character
+		{test: "a\uFFFDb\xff", maxSize: 2, result: "a"},
 	}
 
 	for _, test := range tests {
